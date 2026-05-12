@@ -6,50 +6,62 @@
 
 # ── colours ─────────────────────────────────────────────────
 if [[ -t 1 ]]; then
-  R='\033[0;31m'  G='\033[0;32m'  Y='\033[0;33m'
-  B='\033[0;34m'  C='\033[0;36m'  W='\033[1;37m'
-  D='\033[2m'     N='\033[0m'
+  R=$'\033[0;31m'  G=$'\033[0;32m'  Y=$'\033[0;33m'
+  C=$'\033[0;36m'  W=$'\033[1;37m'
+  D=$'\033[2m'     N=$'\033[0m'
 else
-  R='' G='' Y='' B='' C='' W='' D='' N=''
+  R='' G='' Y='' C='' W='' D='' N=''
 fi
 
 # ── helpers ──────────────────────────────────────────────────
-hr()  { printf "${D}%s${N}\n" "────────────────────────────────────────────"; }
-hdr() {
-  clear
-  printf "\n${G}  ██╗     ██╗      █████╗ ███╗   ███╗ █████╗ ${N}\n"
-  printf "${G}  ██║     ██║     ██╔══██╗████╗ ████║██╔══██╗${N}\n"
-  printf "${G}  ██║     ██║     ███████║██╔████╔██║███████║${N}\n"
-  printf "${G}  ██║     ██║     ██╔══██║██║╚██╔╝██║██╔══██║${N}\n"
-  printf "${G}  ███████╗███████╗██║  ██║██║ ╚═╝ ██║██║  ██║${N}\n"
-  printf "${G}  ╚══════╝╚══════╝╚═╝  ╚═╝╚═╝     ╚═╝╚═╝  ╚═╝${N}\n"
-  printf "  ${C}llama-server configuration wizard${N}\n\n"
-  hr; echo
+hr() {
+  printf '%s\n' "${D}────────────────────────────────────────────${N}"
 }
 
-# ask a numbered menu; sets REPLY to the chosen value
+hdr() {
+  clear
+  printf '\n'
+  printf '%s\n' "${G}  ██╗     ██╗      █████╗ ███╗   ███╗ █████╗ ${N}"
+  printf '%s\n' "${G}  ██║     ██║     ██╔══██╗████╗ ████║██╔══██╗${N}"
+  printf '%s\n' "${G}  ██║     ██║     ███████║██╔████╔██║███████║${N}"
+  printf '%s\n' "${G}  ██║     ██║     ██╔══██║██║╚██╔╝██║██╔══██║${N}"
+  printf '%s\n' "${G}  ███████╗███████╗██║  ██║██║ ╚═╝ ██║██║  ██║${N}"
+  printf '%s\n' "${G}  ╚══════╝╚══════╝╚═╝  ╚═╝╚═╝     ╚═╝╚═╝  ╚═╝${N}"
+  printf '%s\n\n' "  ${C}llama-server configuration wizard${N}"
+  hr
+  echo
+}
+
+# ask a numbered menu; sets variable named by $2 to the chosen value
 # Usage: ask_menu "Question" VAR val1 "label1" val2 "label2" ...
 ask_menu() {
-  local question="$1"; local -n _ref="$2"; shift 2
+  local question="$1"
+  local -n _ref="$2"
+  shift 2
   local vals=() labels=()
-  while (( $# >= 2 )); do vals+=("$1"); labels+=("$2"); shift 2; done
+  while (( $# >= 2 )); do
+    vals+=("$1")
+    labels+=("$2")
+    shift 2
+  done
 
-  printf "${W}%s${N}\n" "$question"
+  printf '%s\n' "${W}${question}${N}"
   local i
   for i in "${!vals[@]}"; do
-    printf "  ${C}%d)${N} ${labels[$i]}\n" $(( i + 1 ))
+    printf '  %s%d)%s %s\n' "${C}" "$(( i + 1 ))" "${N}" "${labels[${i}]}"
   done
-  printf "\n"
+  printf '\n'
 
+  local choice
   while true; do
-    printf "${Y}›${N} Enter number [1-%d]: " "${#vals[@]}"
+    printf '%s' "${Y}›${N} Enter number [1-${#vals[@]}]: "
     read -r choice
-    if [[ "$choice" =~ ^[0-9]+$ ]] && (( choice >= 1 && choice <= ${#vals[@]} )); then
+    if [[ "${choice}" =~ ^[0-9]+$ ]] && (( choice >= 1 && choice <= ${#vals[@]} )); then
       _ref="${vals[$(( choice - 1 ))]}"
-      printf "${G}  ✔ %s${N}\n\n" "${labels[$(( choice - 1 ))]}"
+      printf '%s\n\n' "${G}  ✔ ${labels[$(( choice - 1 ))]}${N}"
       return
     fi
-    printf "${R}  Invalid choice. Try again.${N}\n"
+    printf '%s\n' "${R}  Invalid choice. Try again.${N}"
   done
 }
 
@@ -57,45 +69,63 @@ ask_menu() {
 ask_text() {
   local question="$1" default="$2"
   local -n _tref="$3"
-  if [[ -n "$default" ]]; then
-    printf "${W}%s${N} ${D}[default: %s]${N}\n" "$question" "$default"
+  if [[ -n "${default}" ]]; then
+    printf '%s %s\n' "${W}${question}${N}" "${D}[default: ${default}]${N}"
   else
-    printf "${W}%s${N}\n" "$question"
+    printf '%s\n' "${W}${question}${N}"
   fi
-  printf "${Y}›${N} "
+  printf '%s' "${Y}›${N} "
   read -r _tref
-  [[ -z "$_tref" && -n "$default" ]] && _tref="$default"
-  printf "${G}  ✔ %s${N}\n\n" "$_tref"
+  [[ -z "${_tref}" && -n "${default}" ]] && _tref="${default}"
+  printf '%s\n\n' "${G}  ✔ ${_tref}${N}"
 }
 
 # ask yes/no; sets result to "true"/"false"
 ask_yn() {
   local question="$1" default="${2:-y}"
   local -n _ynref="$3"
-  local prompt
-  [[ "$default" == "y" ]] && prompt="[Y/n]" || prompt="[y/N]"
-  printf "${W}%s${N} ${D}%s${N} " "$question" "$prompt"
+  local prompt yn
+  if [[ "${default}" == "y" ]]; then
+    prompt="[Y/n]"
+  else
+    prompt="[y/N]"
+  fi
+  printf '%s %s ' "${W}${question}${N}" "${D}${prompt}${N}"
   read -r yn
-  [[ -z "$yn" ]] && yn="$default"
-  [[ "${yn,,}" == "y" ]] && _ynref="true" || _ynref="false"
-  printf "\n"
+  [[ -z "${yn}" ]] && yn="${default}"
+  if [[ "${yn,,}" == "y" ]]; then
+    _ynref="true"
+  else
+    _ynref="false"
+  fi
+  printf '\n'
 }
+
+# ── wizard state ─────────────────────────────────────────────
+# Declared here so ShellCheck can track assignments made via nameref in helpers
+MODEL_PATH='' BACKEND='' HOST='' PORT='' CTX_SIZE='' PARALLEL='' NGL=''
+THREADS='' THREADS_BATCH='' BATCH='' UBATCH=''
+KV_TYPE_K='' KV_TYPE_V='' FLASH_ATTN='' CACHE_REUSE=''
+CONT_BATCHING='' METRICS='' VERBOSE='' EXTRA_FLAGS='' CMD=''
 
 # ── wizard steps ─────────────────────────────────────────────
 
 step_model() {
   hdr
-  printf "${W}STEP 1 / 6 — Model${N}\n"; hr; echo
+  printf '%s\n' "${W}STEP 1 / 6 — Model${N}"
+  hr
+  echo
 
-  printf "${D}Paste the full path to your .gguf model file.${N}\n"
-  printf "${D}Example: /home/user/models/llama-3.1-8b-q4_k_m.gguf${N}\n\n"
+  printf '%s\n' "${D}Paste the full path to your .gguf model file.${N}"
+  printf '%s\n\n' "${D}Example: /home/user/models/llama-3.1-8b-q4_k_m.gguf${N}"
 
+  local cont
   while true; do
     ask_text "Model path:" "" MODEL_PATH
-    if [[ -z "$MODEL_PATH" ]]; then
-      printf "${R}  Path cannot be empty.${N}\n\n"
-    elif [[ ! -f "$MODEL_PATH" ]]; then
-      printf "${Y}  Warning: file not found at that path. Continue anyway?${N} [y/N] "
+    if [[ -z "${MODEL_PATH}" ]]; then
+      printf '%s\n\n' "${R}  Path cannot be empty.${N}"
+    elif [[ ! -f "${MODEL_PATH}" ]]; then
+      printf '%s [y/N] ' "${Y}  Warning: file not found at that path. Continue anyway?${N}"
       read -r cont
       [[ "${cont,,}" == "y" ]] && break
     else
@@ -105,23 +135,25 @@ step_model() {
 
   # show quant info derived from filename (informational only)
   local fname
-  fname=$(basename "$MODEL_PATH")
-  printf "${D}  Detected filename: %s${N}\n" "$fname"
-  if   echo "$fname" | grep -qi "q4_k_m";  then printf "${D}  Quant: Q4_K_M  — good balance, ~4.8 bpw${N}\n"
-  elif echo "$fname" | grep -qi "q5_k_m";  then printf "${D}  Quant: Q5_K_M  — higher quality, ~5.7 bpw${N}\n"
-  elif echo "$fname" | grep -qi "q8_0";    then printf "${D}  Quant: Q8_0    — near-lossless, ~8.5 bpw${N}\n"
-  elif echo "$fname" | grep -qi "q2_k";    then printf "${D}  Quant: Q2_K    — very small, lower quality${N}\n"
-  elif echo "$fname" | grep -qi "q6_k";    then printf "${D}  Quant: Q6_K    — high quality, large${N}\n"
-  elif echo "$fname" | grep -qi "f16";     then printf "${D}  Quant: F16     — full precision, large${N}\n"
-  elif echo "$fname" | grep -qi "iq4_xs";  then printf "${D}  Quant: IQ4_XS  — imatrix 4-bit, efficient${N}\n"
+  fname=$(basename "${MODEL_PATH}")
+  printf '%s\n' "${D}  Detected filename: ${fname}${N}"
+  if   echo "${fname}" | grep -qi "q4_k_m";  then printf '%s\n' "${D}  Quant: Q4_K_M  — good balance, ~4.8 bpw${N}"
+  elif echo "${fname}" | grep -qi "q5_k_m";  then printf '%s\n' "${D}  Quant: Q5_K_M  — higher quality, ~5.7 bpw${N}"
+  elif echo "${fname}" | grep -qi "q8_0";    then printf '%s\n' "${D}  Quant: Q8_0    — near-lossless, ~8.5 bpw${N}"
+  elif echo "${fname}" | grep -qi "q2_k";    then printf '%s\n' "${D}  Quant: Q2_K    — very small, lower quality${N}"
+  elif echo "${fname}" | grep -qi "q6_k";    then printf '%s\n' "${D}  Quant: Q6_K    — high quality, large${N}"
+  elif echo "${fname}" | grep -qi "f16";     then printf '%s\n' "${D}  Quant: F16     — full precision, large${N}"
+  elif echo "${fname}" | grep -qi "iq4_xs";  then printf '%s\n' "${D}  Quant: IQ4_XS  — imatrix 4-bit, efficient${N}"
   fi
   echo
 }
 
 step_backend() {
   hdr
-  printf "${W}STEP 2 / 6 — Compute backend${N}\n"; hr; echo
-  printf "${D}Choose the GPU/CPU backend your llama.cpp build was compiled for.${N}\n\n"
+  printf '%s\n' "${W}STEP 2 / 6 — Compute backend${N}"
+  hr
+  echo
+  printf '%s\n\n' "${D}Choose the GPU/CPU backend your llama.cpp build was compiled for.${N}"
 
   ask_menu "Backend:" BACKEND \
     "cpu"    "CPU only              (no GPU, -t threads)" \
@@ -134,28 +166,32 @@ step_backend() {
 
 step_server() {
   hdr
-  printf "${W}STEP 3 / 6 — Server & context${N}\n"; hr; echo
+  printf '%s\n' "${W}STEP 3 / 6 — Server & context${N}"
+  hr
+  echo
 
   ask_text "Host to bind:" "127.0.0.1" HOST
   ask_text "Port:" "8080" PORT
   ask_text "Context size (-c):" "4096" CTX_SIZE
   ask_text "Parallel slots — simultaneous requests (--parallel):" "1" PARALLEL
 
-  printf "${D}  Tip: slots × context = total KV cache memory.${N}\n\n"
+  printf '%s\n\n' "${D}  Tip: slots × context = total KV cache memory.${N}"
 
   ask_text "GPU layers to offload (-ngl)  [0 = CPU only, 999 = all]:" "999" NGL
 }
 
 step_threads() {
   hdr
-  printf "${W}STEP 4 / 6 — Threading & batching${N}\n"; hr; echo
+  printf '%s\n' "${W}STEP 4 / 6 — Threading & batching${N}"
+  hr
+  echo
 
   local ncpu
   ncpu=$(nproc 2>/dev/null || sysctl -n hw.logicalcpu 2>/dev/null || echo "?")
-  printf "${D}  Logical CPU cores detected: %s${N}\n\n" "$ncpu"
+  printf '%s\n\n' "${D}  Logical CPU cores detected: ${ncpu}${N}"
 
   ask_text "CPU threads for generation (-t):" "$(( ncpu > 0 ? ncpu / 2 : 4 ))" THREADS
-  ask_text "CPU threads for prompt processing (--threads-batch)  [Enter to match -t]:" "$THREADS" THREADS_BATCH
+  ask_text "CPU threads for prompt processing (--threads-batch)  [Enter to match -t]:" "${THREADS}" THREADS_BATCH
   ask_text "Logical batch size (-b)  [token capacity per decode step, power of 2]:" "512" BATCH
 
   # Validate ubatch <= batch
@@ -164,15 +200,16 @@ step_threads() {
     if (( UBATCH <= BATCH )); then
       break
     fi
-    printf "${R}Error:${N} --ubatch-size (%d) must be ≤ -b (%d)\n" "$UBATCH" "$BATCH"
-    echo
+    printf '%s\n\n' "${R}Error:${N} --ubatch-size (${UBATCH}) must be ≤ -b (${BATCH})"
   done
 }
 
 step_kvcache() {
   hdr
-  printf "${W}STEP 5 / 6 — KV cache${N}\n"; hr; echo
-  printf "${D}  KV cache stores attention keys/values. Type affects VRAM vs quality.${N}\n\n"
+  printf '%s\n' "${W}STEP 5 / 6 — KV cache${N}"
+  hr
+  echo
+  printf '%s\n\n' "${D}  KV cache stores attention keys/values. Type affects VRAM vs quality.${N}"
 
   ask_menu "KV cache type — keys (--cache-type-k):" KV_TYPE_K \
     "f16"  "f16   — default full precision" \
@@ -191,7 +228,9 @@ step_kvcache() {
 
 step_misc() {
   hdr
-  printf "${W}STEP 6 / 6 — Extras${N}\n"; hr; echo
+  printf '%s\n' "${W}STEP 6 / 6 — Extras${N}"
+  hr
+  echo
 
   ask_yn "Enable continuous batching (--cont-batching)?  [Recommended for multi-slot setups]" "y" CONT_BATCHING
   ask_yn "Enable metrics endpoint (--metrics)?  [Exposes /metrics for Prometheus]" "n" METRICS
@@ -203,86 +242,92 @@ step_misc() {
 # ── build command ─────────────────────────────────────────────
 build_cmd() {
   CMD="llama-server"
-  CMD+=" -m \"$MODEL_PATH\""
-  CMD+=" --host $HOST --port $PORT"
-  CMD+=" -c $CTX_SIZE"
-  CMD+=" --parallel $PARALLEL"
-  CMD+=" -ngl $NGL"
-  CMD+=" -t $THREADS"
-  CMD+=" --threads-batch $THREADS_BATCH"
-  CMD+=" -b $BATCH"
-  CMD+=" --ubatch-size $UBATCH"
-  CMD+=" --cache-type-k $KV_TYPE_K"
-  CMD+=" --cache-type-v $KV_TYPE_V"
-  [[ "$FLASH_ATTN"    == "true" ]] && CMD+=" --flash-attn"
-  [[ "$CACHE_REUSE"   == "true" ]] && CMD+=" --cache-reuse 256"
-  [[ "$CONT_BATCHING" == "true" ]] && CMD+=" --cont-batching"
-  [[ "$METRICS"       == "true" ]] && CMD+=" --metrics"
-  [[ "$VERBOSE"       == "true" ]] && CMD+=" --verbose"
-  [[ -n "$EXTRA_FLAGS"          ]] && CMD+=" $EXTRA_FLAGS"
+  CMD+=" -m \"${MODEL_PATH}\""
+  CMD+=" --host ${HOST} --port ${PORT}"
+  CMD+=" -c ${CTX_SIZE}"
+  CMD+=" --parallel ${PARALLEL}"
+  CMD+=" -ngl ${NGL}"
+  CMD+=" -t ${THREADS}"
+  CMD+=" --threads-batch ${THREADS_BATCH}"
+  CMD+=" -b ${BATCH}"
+  CMD+=" --ubatch-size ${UBATCH}"
+  CMD+=" --cache-type-k ${KV_TYPE_K}"
+  CMD+=" --cache-type-v ${KV_TYPE_V}"
+  [[ "${FLASH_ATTN}"    == "true" ]] && CMD+=" --flash-attn"
+  [[ "${CACHE_REUSE}"   == "true" ]] && CMD+=" --cache-reuse 256"
+  [[ "${CONT_BATCHING}" == "true" ]] && CMD+=" --cont-batching"
+  [[ "${METRICS}"       == "true" ]] && CMD+=" --metrics"
+  [[ "${VERBOSE}"       == "true" ]] && CMD+=" --verbose"
+  [[ -n "${EXTRA_FLAGS}"          ]] && CMD+=" ${EXTRA_FLAGS}"
 }
 
 # ── summary screen ────────────────────────────────────────────
 show_summary() {
   hdr
-  printf "${W}Configuration summary${N}\n"; hr; echo
+  printf '%s\n' "${W}Configuration summary${N}"
+  hr
+  echo
 
-  printf "  ${C}%-22s${N} %s\n"  "Model:"         "$MODEL_PATH"
-  printf "  ${C}%-22s${N} %s\n"  "Backend:"        "$BACKEND"
-  printf "  ${C}%-22s${N} %s\n"  "Host:Port:"      "$HOST:$PORT"
-  printf "  ${C}%-22s${N} %s\n"  "Context size:"   "$CTX_SIZE"
-  printf "  ${C}%-22s${N} %s\n"  "Parallel slots:" "$PARALLEL"
-  printf "  ${C}%-22s${N} %s\n"  "GPU layers:"     "$NGL"
-  printf "  ${C}%-22s${N} %s\n"  "Threads (-t):"   "$THREADS"
-  printf "  ${C}%-22s${N} %s\n"  "Batch (-b):"     "$BATCH / ubatch $UBATCH"
-  printf "  ${C}%-22s${N} %s\n"  "KV cache k/v:"   "$KV_TYPE_K / $KV_TYPE_V"
-  printf "  ${C}%-22s${N} %s\n"  "Flash attn:"     "$FLASH_ATTN"
-  printf "  ${C}%-22s${N} %s\n"  "Cache reuse:"    "$CACHE_REUSE"
-  printf "  ${C}%-22s${N} %s\n"  "Cont-batching:"  "$CONT_BATCHING"
+  printf '  %s%-22s%s %s\n' "${C}" "Model:"          "${N}" "${MODEL_PATH}"
+  printf '  %s%-22s%s %s\n' "${C}" "Backend:"        "${N}" "${BACKEND}"
+  printf '  %s%-22s%s %s\n' "${C}" "Host:Port:"      "${N}" "${HOST}:${PORT}"
+  printf '  %s%-22s%s %s\n' "${C}" "Context size:"   "${N}" "${CTX_SIZE}"
+  printf '  %s%-22s%s %s\n' "${C}" "Parallel slots:" "${N}" "${PARALLEL}"
+  printf '  %s%-22s%s %s\n' "${C}" "GPU layers:"     "${N}" "${NGL}"
+  printf '  %s%-22s%s %s\n' "${C}" "Threads (-t):"   "${N}" "${THREADS}"
+  printf '  %s%-22s%s %s\n' "${C}" "Batch (-b):"     "${N}" "${BATCH} / ubatch ${UBATCH}"
+  printf '  %s%-22s%s %s\n' "${C}" "KV cache k/v:"   "${N}" "${KV_TYPE_K} / ${KV_TYPE_V}"
+  printf '  %s%-22s%s %s\n' "${C}" "Flash attn:"     "${N}" "${FLASH_ATTN}"
+  printf '  %s%-22s%s %s\n' "${C}" "Cache reuse:"    "${N}" "${CACHE_REUSE}"
+  printf '  %s%-22s%s %s\n' "${C}" "Cont-batching:"  "${N}" "${CONT_BATCHING}"
   echo
   hr
-  printf "\n${W}Command:${N}\n\n"
-  printf "  ${G}%s${N}\n\n" "$CMD"
-  hr; echo
+  printf '\n%s\n\n' "${W}Command:${N}"
+  printf '  %s\n\n' "${G}${CMD}${N}"
+  hr
+  echo
 }
 
 # ── final actions ─────────────────────────────────────────────
 final_actions() {
-  printf "${W}What would you like to do?${N}\n\n"
-  printf "  ${C}1)${N} Run llama-server now\n"
-  printf "  ${C}2)${N} Save as launch script (llama-server-launch.sh)\n"
-  printf "  ${C}3)${N} Both — save then run\n"
-  printf "  ${C}4)${N} Exit (command printed above)\n\n"
+  printf '%s\n\n' "${W}What would you like to do?${N}"
+  printf '  %s1)%s Run llama-server now\n' "${C}" "${N}"
+  printf '  %s2)%s Save as launch script (llama-server-launch.sh)\n' "${C}" "${N}"
+  printf '  %s3)%s Both — save then run\n' "${C}" "${N}"
+  printf '  %s4)%s Exit (command printed above)\n\n' "${C}" "${N}"
 
+  local choice
   while true; do
-    printf "${Y}›${N} Enter choice [1-4]: "
+    printf '%s' "${Y}›${N} Enter choice [1-4]: "
     read -r choice
-    case "$choice" in
+    case "${choice}" in
       1) do_run; break ;;
       2) do_save; break ;;
       3) do_save; do_run; break ;;
-      4) printf "\n${G}Done. Copy the command above to run manually.${N}\n\n"; exit 0 ;;
-      *) printf "${R}  Invalid. Enter 1–4.${N}\n" ;;
+      4) printf '\n%s\n\n' "${G}Done. Copy the command above to run manually.${N}"; exit 0 ;;
+      *) printf '%s\n' "${R}  Invalid. Enter 1–4.${N}" ;;
     esac
   done
 }
 
 do_save() {
   local outfile="llama-server-launch.sh"
+  local saved_dir
+  saved_dir=$(pwd)
   {
-    printf "#!/usr/bin/env bash\n"
-    printf "# Generated by llama-launcher\n"
-    printf "# Backend: %s\n\n" "$BACKEND"
-    printf "%s\n" "$CMD"
-  } > "$outfile"
-  chmod +x "$outfile"
-  printf "${G}  ✔ Saved: %s/%s${N}\n\n" "$(pwd)" "$outfile"
+    printf '#!/usr/bin/env bash\n'
+    printf '# Generated by llama-launcher\n'
+    printf '# Backend: %s\n\n' "${BACKEND}"
+    printf '%s\n' "${CMD}"
+  } > "${outfile}"
+  chmod +x "${outfile}"
+  printf '%s\n\n' "${G}  ✔ Saved: ${saved_dir}/${outfile}${N}"
 }
 
 do_run() {
-  printf "\n${G}Starting llama-server…${N}\n\n"
+  printf '\n%s\n\n' "${G}Starting llama-server…${N}"
   hr
-  eval "$CMD"
+  eval "${CMD}"
 }
 
 # ── main ──────────────────────────────────────────────────────
@@ -300,9 +345,9 @@ main() {
 
 # ── prerequisite check ────────────────────────────────────────
 if ! command -v llama-server &>/dev/null; then
-  printf "${R}Error:${N} 'llama-server' not found on PATH.\n"
-  printf "Download llama.cpp from https://github.com/ggml-org/llama.cpp/releases\n"
-  printf "and make sure the binary is in your PATH before running this wizard.\n"
+  printf '%s\n' "${R}Error:${N} 'llama-server' not found on PATH."
+  printf 'Download llama.cpp from https://github.com/ggml-org/llama.cpp/releases\n'
+  printf 'and make sure the binary is in your PATH before running this wizard.\n'
   exit 1
 fi
 

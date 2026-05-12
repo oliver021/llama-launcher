@@ -169,12 +169,13 @@ echo   Set: %UBATCH%
 echo.
 
 :: validate ubatch <= batch
-if %UBATCH% GTR %BATCH% (
-  echo   ERROR: --ubatch-size (%UBATCH%) must be ^<= -b (%BATCH%)
-  echo.
-  goto :ubatch_input
-)
+if %UBATCH% GTR %BATCH% goto :ubatch_invalid
 goto :eof
+
+:ubatch_invalid
+echo   ERROR: --ubatch-size (%UBATCH%) must be ^<= -b (%BATCH%)
+echo.
+goto :ubatch_input
 
 :: -- step 5: kv cache ------------------------------------------
 
