@@ -147,6 +147,28 @@ Both contain the fully assembled command with all your chosen flags, ready to re
 - Bake the script into your image
 - No dependencies to install, faster builds, smaller final image
 
+## Contributing
+
+### Linting
+
+The Bash script is validated with [ShellCheck](https://www.shellcheck.net/). No local install needed — just Docker:
+
+```bash
+# Default check (matches CI):
+./check.sh
+
+# Strict mode — includes style and all optional warnings:
+./check.sh --strict
+```
+
+`check.sh` will pull the ShellCheck Docker image automatically on first run. CI runs the default check on every push and PR — make sure `./check.sh` passes before submitting.
+
+The Windows script (`llama-launcher.cmd`) is validated on a `windows-latest` runner in CI.
+
+### Keeping Both Scripts in Sync
+
+Every wizard step, flag, and default exists in both `llama-launcher.sh` and `llama-launcher.cmd`. When modifying one, always update the other to match.
+
 ## License
 
 MIT
