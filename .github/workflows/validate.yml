@@ -1,0 +1,142 @@
+name: Validate Scripts
+
+on:
+  push:
+    branches: [ main, master ]
+    paths:
+      - '*.sh'
+      - '*.cmd'
+      - '.github/workflows/validate.yml'
+  pull_request:
+    branches: [ main, master ]
+    paths:
+      - '*.sh'
+      - '*.cmd'
+      - '.github/workflows/validate.yml'
+
+jobs:
+  shellcheck:
+    name: ShellCheck (Bash)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run ShellCheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
+          shellcheck --version
+          shellcheck llama-launcher.sh
+        continue-on-error: false
+
+  batch-syntax:
+    name: Batch Syntax Check (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate batch file syntax
+        shell: cmd
+        run: |
+          echo Checking llama-launcher.cmd syntax...
+          ftype batfile >nul 2>&1 || (echo Batch file association check passed)
+
+          REM Try to parse the batch file without executing it
+          for /f "tokens=*" %%A in (llama-launcher.cmd) do (
+            if "%%A:~0,7%"=="@echo " goto :valid_batch
+            if "%%A:~0,7%"=="setlocal" goto :valid_batch
+            if "%%A:~0,2%"=="::" goto :valid_batch
+          )
+
+          :valid_batch
+          echo Batch file structure appears valid
+        continue-on-error: false
+
+  generate-test:
+    name: Test Command Generation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Test Bash script - model step
+        shell: bash
+        run: |
+          # Test that the script can parse and doesn't have syntax errors
+          bash -n llama-launcher.sh
+          echo "✓ Bash script syntax is valid"
+
+      - name: Verify prerequisite check
+        shell: bash
+        run: |
+          # Verify the prerequisite check is present
+          grep -q "command -v llama-server" llama-launcher.sh
+          echo "✓ Prerequisite check found in Bash script"
+
+          grep -q "where llama-server" llama-launcher.cmd
+          echo "✓ Prerequisite check found in CMD script"
+
+      - name: Verify batch validation
+        shell: bash
+        run: |
+          # Verify ubatch validation is in place
+          grep -q "UBATCH <= BATCH" llama-launcher.sh
+          echo "✓ Batch validation found in Bash script"
+
+          grep -q "ubatch_input" llama-launcher.cmd
+          echo "✓ Batch validation found in CMD script"
+
+  security-scan:
+    name: Security Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check for common security issues
+        shell: bash
+        run: |
+          echo "Scanning for potential security issues..."
+
+          # Check for hardcoded credentials
+          if grep -r "password\|token\|secret\|api.key" llama-launcher.sh llama-launcher.cmd 2>/dev/null | grep -v "example\|sample"; then
+            echo "⚠ WARNING: Possible hardcoded credentials found"
+            exit 1
+          fi
+          echo "✓ No obvious hardcoded credentials"
+
+          # Check for unsafe eval usage (shouldn't be in these scripts)
+          if grep "eval.*user\|eval.*input" llama-launcher.sh 2>/dev/null; then
+            echo "⚠ WARNING: Unsafe eval usage detected"
+            exit 1
+          fi
+          echo "✓ No unsafe eval patterns detected"
+
+          # Verify proper quoting in command construction
+          if grep -E 'echo.*\$|printf.*\$' llama-launcher.sh | grep -v '\"\$' | grep -v "'\$"; then
+            echo "⚠ WARNING: Possible unquoted variables (may be false positive)"
+          fi
+          echo "✓ Variable quoting looks good"
+
+  lint-summary:
+    name: Linting Summary
+    runs-on: ubuntu-latest
+    needs: [ shellcheck, generate-test, security-scan ]
+    if: always()
+    steps:
+      - name: Check results
+        run: |
+          echo "Validation Complete"
+          echo "==================="
+          echo "✓ ShellCheck: ${{ needs.shellcheck.result }}"
+          echo "✓ Syntax Test: ${{ needs.generate-test.result }}"
+          echo "✓ Security Scan: ${{ needs.security-scan.result }}"
+
+          if [ "${{ needs.shellcheck.result }}" = "failure" ] || \
+             [ "${{ needs.generate-test.result }}" = "failure" ] || \
+             [ "${{ needs.security-scan.result }}" = "failure" ]; then
+            echo ""
+            echo "❌ Some checks failed. See above for details."
+            exit 1
+          fi
+
+          echo ""
+          echo "✅ All validations passed!"

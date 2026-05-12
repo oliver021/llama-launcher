@@ -1,0 +1,55 @@
+name: Create Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  release:
+    name: Create GitHub Release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v1
+        with:
+          files: |
+            llama-launcher.sh
+            llama-launcher.cmd
+            README.md
+            LICENSE
+          body: |
+            # llama-launcher Release
+
+            Interactive CLI wizard for configuring and launching llama-server.
+
+            ## Files
+            - `llama-launcher.sh` — Unix/Linux/macOS/WSL version
+            - `llama-launcher.cmd` — Windows version
+            - `README.md` — Documentation
+            - `LICENSE` — MIT License
+
+            ## Installation
+
+            **Linux/macOS/WSL:**
+            ```bash
+            curl -fsSL https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/llama-launcher.sh -o llama-launcher.sh
+            chmod +x llama-launcher.sh
+            ./llama-launcher.sh
+            ```
+
+            **Windows:**
+            ```cmd
+            powershell -Command "Invoke-WebRequest -Uri 'https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/llama-launcher.cmd' -OutFile 'llama-launcher.cmd'"
+            llama-launcher.cmd
+            ```
+
+            See [README.md](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/README.md) for usage details.
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
